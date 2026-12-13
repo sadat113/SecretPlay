@@ -1,25 +1,28 @@
 <div align="center">
 
 # 🕹️🔐 SecretPlay
-### **The Dual-Persona, Zero-Trace Encrypted Messenger & P2P Voice Vault for Two**
-*An innocent Cyberpunk Arcade Game on the outside. A hardware-locked, zero-disk E2EE communication suite on the inside.*
+### **Experimental Privacy-Oriented Android Messenger & P2P Voice Prototype**
+*A cyberpunk arcade-style front end paired with an experimental private-communication mode.*
 
-[![Build Android APK](https://github.com/saayedh/SecretPlay/actions/workflows/build-android.yml/badge.svg)](https://github.com/saayedh/SecretPlay/actions/workflows/build-android.yml)
-[![Release v1.0.0](https://img.shields.io/github/v/release/saayedh/SecretPlay?color=00E5FF&label=Android%20APK&logo=android)](https://github.com/saayedh/SecretPlay/releases/tag/v1.0.0)
+> [!WARNING]
+> **Prototype / security status:** This is a personal development project and has **not** received an independent security audit. Some behaviors, including Android lifecycle handling, memory handling, device pairing, and real-world voice connectivity, require verification on physical devices. Feature descriptions below are implementation notes and design goals, not a security certification. Do not rely on this project for sensitive communications without independent review and testing.
+
+[![Build Android APK](https://github.com/sadat113/SecretPlay/actions/workflows/build-android.yml/badge.svg)](https://github.com/sadat113/SecretPlay/actions/workflows/build-android.yml)
+[![Release v1.0.0](https://img.shields.io/github/v/release/sadat113/SecretPlay?color=00E5FF&label=Android%20APK&logo=android)](https://github.com/sadat113/SecretPlay/releases/tag/v1.0.0)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Durable%20Objects%20%2B%20SQLite-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/durable-objects/)
 [![Flutter 3.24](https://img.shields.io/badge/Flutter-3.24.5%20%2B%20Kotlin-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![WebRTC P2P](https://img.shields.io/badge/Voice-WebRTC%20DTLS--SRTP-333333?logo=webrtc&logoColor=white)](https://webrtc.org/)
-[![Zero Disk History](https://img.shields.io/badge/Chat%20Storage-RAM%20Only%20(Zero%20Disk)-FF2A85)](#zero-trace-ephemeral-architecture)
+[![Session Scoped](https://img.shields.io/badge/Chat%20Storage-Session--scoped-FF2A85)](#session-storage-model)
 
 <br/>
 
-[**📲 Download Direct Android APK (`arm64-v8a`)**](https://github.com/saayedh/SecretPlay/releases/download/v1.0.0/app-arm64-v8a-release.apk) · [**📦 All Releases**](https://github.com/saayedh/SecretPlay/releases/tag/v1.0.0) · [**🛡️ Security Architecture**](docs/ARCHITECTURE.md) · [**🔬 Threat Model**](docs/THREAT_MODEL.md) · [**🇮🇷 راهنمای فارسی**](#-راهنمای-سریع-فارسی-persian-quick-guide)
+[**📲 Download Direct Android APK (`arm64-v8a`)**](https://github.com/sadat113/SecretPlay/releases/download/v1.0.0/app-arm64-v8a-release.apk) · [**📦 All Releases**](https://github.com/sadat113/SecretPlay/releases/tag/v1.0.0) · [**🛡️ Security Architecture**](docs/ARCHITECTURE.md) · [**🔬 Threat Model**](docs/THREAT_MODEL.md) · [**🇮🇷 راهنمای فارسی**](#-راهنمای-سریع-فارسی-persian-quick-guide)
 
 </div>
 
 ---
 
-## ⚡ Why SecretPlay Exists
+## ⚡ Project overview
 
 Every mainstream "secure" messenger—Signal, WhatsApp, Telegram—suffers from four fundamental metadata and physical-access leaks:
 1. **Public Discovery & Phone Numbers:** They tie your identity to a SIM card, central directory, or public username.
@@ -30,7 +33,7 @@ Every mainstream "secure" messenger—Signal, WhatsApp, Telegram—suffers from 
 **SecretPlay** flips the paradigm. Engineered exclusively for **two people** (two authorized Android devices per room token):
 * 🎮 **Persona 1 (Public Front):** Launches as **Cyber Circuit**, a fully playable, 60fps 7×7 match-3 cyberpunk puzzle game with 15 sector levels, combo multipliers, and persistent high scores.
 * 🔐 **Persona 2 (Hidden Vault):** Tap the title header **5 times** → enter your **4-digit rapid PIN** (auto-unlocks on the 4th digit or via **Android Biometric Fingerprint**) → enter your **Shared Pair Token** (e.g., `SP-4829-K7`) → instant **X25519 + Ed25519 + ChaCha20-Poly1305** text chat and **P2P WebRTC DTLS-SRTP** encrypted voice calls.
-* 💨 **Zero-Disk RAM-Only Existence:** The moment you press the **Home button**, switch apps, lock your screen, or tap **Panic Wipe**, your session keys and chat history are **cryptographically obliterated from RAM in `< 50ms`** and the app snaps back to the arcade game.
+* 💨 **Session-scoped handling:** The design aims to avoid persistent chat history and to lock the private interface when the app leaves the foreground. Actual lifecycle and memory behavior depend on Android and must be validated on physical devices.
 
 ---
 
@@ -79,8 +82,8 @@ flowchart TB
 | **1-Code Shared Token Auto-Pairing** | Generate or type a short token (`SP-4829-K7`) and share it with your partner. The relay automatically creates an isolated room (`room:SP-4829-K7`), locks in the first **2 devices** via TOFU (`[32B Ed25519 \|\| 32B X25519]`), auto-exchanges public keys, and rejects any 3rd device (`HTTP 1008`). |
 | **End-to-End Encryption (E2EE)** | **`Ed25519`** digital signatures + **`X25519`** ECDH key agreement + **`HKDF-SHA256`** session key derivation + **`ChaCha20-Poly1305`** AEAD per message with monotonic sequence replay protection. |
 | **Encrypted WebRTC Voice Calls** | Peer-to-peer **`DTLS-SRTP`** audio streams with E2EE-wrapped SDP Offer/Answer & ICE candidates (`ChaCha20-Poly1305`), speaker/earpiece/Bluetooth routing, and Android 14 `foregroundServiceType="microphone"` compliance. |
-| **Zero-Disk RAM-Only History** | Messages **never** touch SQLite, SharedPreferences, or flash storage—on either the phones or the server. If both users aren't online in the room, the server drops the packet rather than queuing it. |
-| **Instant Panic & Background Lock** | Native Kotlin `onUserLeaveHint()` & `onStop()` hooks + `WindowManager.LayoutParams.FLAG_SECURE` block screenshots, screen recording, and recent-apps thumbnails while wiping RAM state immediately. |
+| **Session-scoped message handling** | The design avoids a persistent chat-history feature; verify storage behavior in the current source and on real devices before relying on this property. The relay is designed not to queue offline messages. |
+| **Background lock** | Native Kotlin lifecycle hooks and `FLAG_SECURE` are used as best-effort protections. Android behavior varies by OS version and device manufacturer and must be tested on hardware. |
 | **Dual-Network (Cloud + Air-Gapped LAN)** | Switch seamlessly between **Cloudflare Free-Tier Durable Objects** (global internet) and the **Windows Laptop Local Server** (`scripts\run-local.bat`) over a local Wi-Fi or Windows Mobile Hotspot with **zero internet connection**. |
 
 ---
@@ -89,8 +92,8 @@ flowchart TB
 
 ### Step 1 — Install the Android APK on Both Phones
 Download and install the compiled Release APK directly from GitHub Releases:
-* 🚀 **[Download `app-arm64-v8a-release.apk` (37 MB — Recommended for all modern Android phones)](https://github.com/saayedh/SecretPlay/releases/download/v1.0.0/app-arm64-v8a-release.apk)**
-* 📦 **[Download `app-release.apk` (Universal APK)](https://github.com/saayedh/SecretPlay/releases/download/v1.0.0/app-release.apk)**
+* 🚀 **[Download `app-arm64-v8a-release.apk` (37 MB — Recommended for all modern Android phones)](https://github.com/sadat113/SecretPlay/releases/download/v1.0.0/app-arm64-v8a-release.apk)**
+* 📦 **[Download `app-release.apk` (Universal APK)](https://github.com/sadat113/SecretPlay/releases/download/v1.0.0/app-release.apk)**
 
 ### Step 2 — Unlock the Hidden Vault
 1. Open **SecretPlay**. You will see the **Cyber Circuit** puzzle game.
@@ -177,9 +180,9 @@ SecretPlay/
 
 ---
 
-## 🧪 Verified Automated Test Suites (30/30 Passing)
+## 🧪 Automated test coverage
 
-Every cryptographic primitive, anti-replay guard, TOFU token binding rule, and RAM-wipe lifecycle trigger is verified by automated tests across Node.js and Flutter:
+The repository includes automated checks for the shared protocol, relay behavior, and Flutter logic. Run the commands below against the exact revision you plan to use. Passing unit tests do not replace physical-device validation or an independent security review:
 
 ```bash
 # 1. Shared Cryptographic Core (9/9 passing)
@@ -214,7 +217,7 @@ cd android_app && dart analyze && flutter test
 5. **دو حالت اتصال (اینترنت کلودفلر رایگان + حالت آفلاین روی لپ‌تاپ ویندوزی):** علاوه بر سرور رایگان کلودفلر که از پیش روی برنامه تنظیم شده، در صورت قطع کامل اینترنت می‌توانید با اجرای فایل `scripts\run-local.bat` روی لپ‌تاپ و روشن کردن هات‌اسپات ویندوز، بدون اینترنت چت و تماس صوتی WebRTC داشته باشید.
 
 ### 📥 دانلود مستقیم فایل نصبی اندروید (APK)
-* [**دانلود نسخه پیشنهادی و سبک برای گوشی‌های اندروید (`app-arm64-v8a-release.apk` - ۳۷ مگابایت)**](https://github.com/saayedh/SecretPlay/releases/download/v1.0.0/app-arm64-v8a-release.apk)
+* [**دانلود نسخه پیشنهادی و سبک برای گوشی‌های اندروید (`app-arm64-v8a-release.apk` - ۳۷ مگابایت)**](https://github.com/sadat113/SecretPlay/releases/download/v1.0.0/app-arm64-v8a-release.apk)
 
 </div>
 
@@ -222,7 +225,7 @@ cd android_app && dart analyze && flutter test
 
 <div align="center">
 
-**Built with Zero-Trust Cryptography · Engineered for Absolute Two-Person Privacy**  
+**An experimental project exploring privacy-conscious communication architecture**  
 ⭐ *If you find SecretPlay's dual-persona E2EE architecture interesting, star this repository!* ⭐
 
 </div>
