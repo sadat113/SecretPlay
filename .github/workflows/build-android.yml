@@ -60,6 +60,10 @@ jobs:
         run: |
           flutter build apk --release --split-per-abi
           flutter build apk --release
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          fi
           keytool -printcert -jarfile build/app/outputs/flutter-apk/app-arm64-v8a-release.apk | head -n 12
 
       - name: Upload Compiled Android Release APK (arm64 - Recommended for Phones)
